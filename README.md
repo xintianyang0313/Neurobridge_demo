@@ -5,40 +5,43 @@ This synthetic-data closed-loop demo implements an EEG-based attention tracking 
 Neurobridge uses adaptive music to maintain an attentional range that matches optimal task efficiency. In the calibration stage, users are given multiple task types(e.g., reading, working memory, math) and different types of music. Neurobridge records the task efficiency(e.g., response rate, subjective feeling, task difficulty, accuracy), EEG-derived attentional level, music type(e.g., low, moderate, high arousal), and task type(e.g. reading, working memory, math). After the calibration stage, the system  maps each task type to the best music condition and the target attentional level associated with the highest efficiency. During online tasks, if the user's estimated attentional level deviates from this range, the system dynamically switches music to bring attention back toward the range associated with the highest efficiency.
 
 # System Design 
-Layer 1: Slow Loop(Offline Calibration)\
-Goal: Mapping each task type to the best music condition and the target attentional level associated with the highest efficiency\
+Layer 1: Slow Loop(Offline Calibration)
+
+Goal: Mapping each task type to the best music condition and the target attentional level associated with the highest efficiency
+
 Procedure:
-1. Setting up three task types(reading, math, working memory) and three music types(low, moderate, high arousal)\
-2. Each condition is repeated multiple times. Efficiency is recorded (primary calculation: accuracy × completion speed; secondary calculation: task difficulty and subjective experience), along with EEG-derived attentional level (proxy: beta / (alpha + theta)). Formal protocols would randomize music order to avoid fatigue and practice effects.\
-3. Average efficiency is computed per condition; the best-performing music is selected for each task type.\
-4. For the best-music condition, only trials with efficiency above the condition median are retained. Attention values across these high-efficiency trials and all time points are pooled, and the 25th and 75th percentiles are used as the target range bounds.\
-5. output: task --> best music --> target attentional range\
+1. Setting up three task types(reading, math, working memory) and three music types(low, moderate, high arousal)
+2. Each condition is repeated multiple times. Efficiency is recorded (primary calculation: accuracy × completion speed; secondary calculation: task difficulty and subjective experience), along with EEG-derived attentional level (proxy: beta / (alpha + theta)). Formal protocols would randomize music order to avoid fatigue and practice effects.
+3. Average efficiency is computed per condition; the best-performing music is selected for each task type.
+4. For the best-music condition, only trials with efficiency above the condition median are retained. Attention values across these high-efficiency trials and all time points are pooled, and the 25th and 75th percentiles are used as the target range bounds.
+5. output: task --> best music --> target attentional range
+
 Characteristic: offline, updated only after each task is completed.
 
 Layer2: Fast Loop(Online Adaptive Control)
-Goal: Using the Slow Loop calibration output and the task-specific music-direction mapping, monitor EEG-derived attention in real time and adaptively switch music when attention deviates from the target range, maintaining attention within the task-specific optimal range and closing the feedback loop.\
-Input: Slow Loop output (task → best music → target range) and the task-specific calibration-derived music-direction mapping (calibration_meta.csv: base_music, raise_music, lower_music). raise_music is the music condition with the highest mean attention in synthetic calibration data; lower_music is the lowest. These are not defined by arousal labels.\
-Each cycle:\
-1. Read EEG signal in real time and extract the attention feature.\
-2. Use a moving average over the most recent N windows so a single-window drift does not trigger a switch.\
-3. Compare the moving average with the target range:\
-   1) below range: switch to the calibration-derived higher-attention music (raise_music)\
-   2) within range: maintain\
-   3) above range: switch to the calibration-derived lower-attention music (lower_music)\
-4. When attention returns to range, switch back to the original music.\
-5. Enforce a minimum dwell time and hysteresis margin to prevent overly frequent switching.\
-Characteristic: online, real-time closed-loop control.\
+Goal: Using the Slow Loop calibration output and the task-specific music-direction mapping, monitor EEG-derived attention in real time and adaptively switch music when attention deviates from the target range, maintaining attention within the task-specific optimal range and closing the feedback loop.
+Input: Slow Loop output (task → best music → target range) and the task-specific calibration-derived music-direction mapping (calibration_meta.csv: base_music, raise_music, lower_music). raise_music is the music condition with the highest mean attention in synthetic calibration data; lower_music is the lowest. These are not defined by arousal labels.
+Each cycle:
+1. Read EEG signal in real time and extract the attention feature.
+2. Use a moving average over the most recent N windows so a single-window drift does not trigger a switch.
+3. Compare the moving average with the target range:
+   1) below range: switch to the calibration-derived higher-attention music (raise_music)
+   2) within range: maintain
+   3) above range: switch to the calibration-derived lower-attention music (lower_music)
+4. When attention returns to range, switch back to the original music.
+5. Enforce a minimum dwell time and hysteresis margin to prevent overly frequent switching.
+Characteristic: online, real-time closed-loop control.
 
 # Synthetic Data: Source and Purpose
 
-This demo uses synthetic data because real EEG recordings with synchronized music conditions, task performance, and behavioral feedback are not publicly available in a form that matches the two-level protocol, and a human EEG study is outside the scope of a one-week prototype.\
+This demo uses synthetic data because real EEG recordings with synchronized music conditions, task performance, and behavioral feedback are not publicly available in a form that matches the two-level protocol, and a human EEG study is outside the scope of a one-week prototype.
 
-Two synthetic data sources are used:\
+Two synthetic data sources are used:
 
 1. Offline calibration data (generate_data.py → slow_loop_raw_data.csv)
-   1) A ground-truth table defines the designed mean efficiency and mean attention for each (task, music) pair.\
-   2) For each condition, 6 trials are generated. Efficiency = designed mean + Gaussian noise. Attentional series = designed mean + random drift + periodic dips, clipped to [0, 1].\
-   3) Purpose: gives the Slow Loop a structured dataset from which it can select the best music per task and compute the 25th/75th percentile target range.\
+   1) A ground-truth table defines the designed mean efficiency and mean attention for each (task, music) pair.
+   2) For each condition, 6 trials are generated. Efficiency = designed mean + Gaussian noise. Attentional series = designed mean + random drift + periodic dips, clipped to [0, 1].
+   3) Purpose: gives the Slow Loop a structured dataset from which it can select the best music per task and compute the 25th/75th percentile target range.
 
 2. Online real-time signal (Synthetic_Signal.py)
    - A stepwise rule-based response model (next_attention) generates the next attention value from the previous state and the currently playing music.
@@ -63,6 +66,7 @@ Slow Loop Output
 | reading        | moderate   | 0.706      | 0.763       | 0.871          | 0.564   | 0.716        | 0.813    |
 
 | working_memory | low        | 0.669      | 0.723       | 0.903          | 0.677   | 0.716        | 0.796    |
+
 Interpretation:
 When doing math task, the best music is high arousal music and the corresponding attention range is 0.780–0.867.
 When doing reading task, the best music is moderate arousal music and the corresponding attention range is 0.706–0.763.
