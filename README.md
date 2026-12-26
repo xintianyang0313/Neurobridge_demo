@@ -5,7 +5,7 @@ This synthetic-data closed-loop demo implements an EEG-based attention tracking 
 Neurobridge uses adaptive music to maintain an attentional range that matches optimal task efficiency. In the calibration stage, users are given multiple task types(e.g., reading, working memory, math) and different types of music. Neurobridge records the task efficiency(e.g., response rate, subjective feeling, task difficulty, accuracy), EEG-derived attentional level, music type(e.g., low, moderate, high arousal), and task type(e.g. reading, working memory, math). After the calibration stage, the system  maps each task type to the best music condition and the target attentional level associated with the highest efficiency. During online tasks, if the user's estimated attentional level deviates from this range, the system dynamically switches music to bring attention back toward the range associated with the highest efficiency.
 
 # System Design 
-Layer 1: Slow Loop(Offline Calibration)
+Layer 1: Slow Loop(Offline Calibration; Slow Loop.py)
 
 Goal: Mapping each task type to the best music condition and the target attentional level associated with the highest efficiency
 
@@ -18,7 +18,7 @@ Procedure:
 
 Characteristic: offline, updated only after each task is completed.
 
-Layer2: Fast Loop(Online Adaptive Control)
+Layer2: Fast Loop(Online Adaptive Control; Fast Loop.py)
 
 Goal: Using the Slow Loop calibration output and the task-specific music-direction mapping, monitor EEG-derived attention in real time and adaptively switch music when attention deviates from the target range, maintaining attention within the task-specific optimal range and closing the feedback loop.
 
@@ -42,7 +42,7 @@ This demo uses synthetic data because real EEG recordings with synchronized musi
 
 Two synthetic data sources are used:
 
-1. Offline calibration data (generate_data.py → slow_loop_raw_data.csv)
+1. Offline calibration data (Synthetic Data.py → slow_loop_raw_data.csv)
    1) A ground-truth table defines the designed mean efficiency and mean attention for each (task, music) pair.
    2) For each condition, 6 trials are generated. Efficiency = designed mean + Gaussian noise. Attentional series = designed mean + random drift + periodic dips, clipped to [0, 1].
    3) Purpose: gives the Slow Loop a structured dataset from which it can select the best music per task and compute the 25th/75th percentile target range.
@@ -66,7 +66,8 @@ Step4: python Fast Loop.py
 Step5: python Stats.py
 
 # Result
-Slow Loop Output
+Slow Loop Output, equivalent to content in slow_loop_best.csv:
+
 | task           | best_music | target_low | target_high | avg_efficiency | att_low | att_moderate | att_high |
 
 | math           | high       | 0.78       | 0.867       | 0.936          | 0.545   | 0.691        | 0.817    |
@@ -83,13 +84,17 @@ When doing working_memory task, the best music is low arousal music and the corr
 Fast Loop / Controller Evaluation
 Reading task, rule-based synthetic response model:
 
-switches: 12
+From 'Fast Loop.py', equivalent to content in calibration_meta.csv:
 
 base_music: moderate 
 
 raise_music: high 
 
 lower_music: low
+
+"Fast Loop.py" writes "fast_loop_log.csv" and "calibration_meta.csv". "stats.py" reads both: it extracts each "switched=True" event from "fast_loop_log.csv" and uses "base_music / raise_music / lower_music" from "calibration_meta.csv" to judge whether the post-switch attention moved in the expected direction. Result: 
+
+switches: 12
 
 directionally_correct=7
 
