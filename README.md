@@ -74,12 +74,19 @@ When doing working_memory task, the best music is low arousal music and the corr
 
 Fast Loop / Controller Evaluation
 Reading task, rule-based synthetic response model:
+
 switches: 12
+
 base_music: moderate 
+
 raise_music: high 
+
 lower_music: low
+
 directionally_correct=7
+
 rate=58.33%
+
 Interpretation:
 Over a 60-step simulated session, the Fast Loop triggered 12 switches with a directional-correctness rate of 58.33%, indicating that the calibration-derived controller generally moves simulated attention toward the target range, while stochastic drift and control lag account for the remaining switches.
 
