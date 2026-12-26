@@ -20,7 +20,6 @@ for t in tasks:
 
     best_music = max(avg_eff, key=avg_eff.get)
 
-    # 方案 A：只取最佳音乐下效率高于中位数的 trial
     cond_rows = [
         r for r in rows
         if r["task"] == t and r["music"] == best_music
@@ -36,7 +35,6 @@ for t in tasks:
     low = float(np.percentile(all_att, 25))
     high = float(np.percentile(all_att, 75))
 
-    # 新增：算每种音乐条件下的平均 attention，用于 Fast Loop 决定切换方向
     att_mean_by_music = {}
     for m in musics:
         all_a = []
@@ -68,4 +66,4 @@ with open("slow_loop_best.csv", "w", newline="") as f:
         ])
 
 for t, v in best.items():
-    print(t, "->", v)
+    print(t, "-", v)
